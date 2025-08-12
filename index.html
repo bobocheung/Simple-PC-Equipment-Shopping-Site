@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>簡易 PC 設備購物站</title>
+    <style>
+      :root {
+        --bg: #0f1320;
+        --panel: #161b2e;
+        --panel-2: #1b2140;
+        --text: #e8ecff;
+        --muted: #a9b1d6;
+        --primary: #6aa6ff;
+        --accent: #8bd6ff;
+        --success: #28c76f;
+        --danger: #ff5d5d;
+        --warning: #ffcf5d;
+        --border: #263055;
+        --card: #12172a;
+        --shadow: 0 10px 30px rgba(0,0,0,.35);
+        --radius: 14px;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(1200px 800px at 10% -10%, #202a5a, transparent) no-repeat,
+                    radial-gradient(1200px 800px at 110% 10%, #1a2a45, transparent) no-repeat,
+                    var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px 16px 64px;
+      }
+
+      /* Topbar */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: saturate(140%) blur(8px);
+        background: linear-gradient(180deg, rgba(16,22,41,.9), rgba(16,22,41,.55));
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 16px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: .3px;
+      }
+      .brand-logo {
+        width: 36px; height: 36px;
+        display: grid; place-items: center;
+        border-radius: 9px;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: #061027;
+        font-weight: 900;
+        text-shadow: 0 1px 0 rgba(255,255,255,.25);
+        box-shadow: var(--shadow);
+      }
+
+      .controls { display: flex; gap: 10px; justify-content: center; }
+      .controls > * { min-width: 170px; }
+
+      .input, .select, .button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+        transition: .2s ease;
+      }
+      .input:focus, .select:focus { box-shadow: 0 0 0 2px rgba(106,166,255,.35); }
+
+      .button {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center; gap: 8px;
+        background: linear-gradient(180deg, #2553a6, #1e3f82);
+        border-color: #254687;
+      }
+      .button:hover { filter: brightness(1.05); }
+      .button.secondary {
+        background: linear-gradient(180deg, #2a304e, #222846);
+        border-color: #2a375f;
+      }
+
+      /* Layout */
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 18px;
+        margin-top: 18px;
+      }
+      @media (max-width: 980px) {
+        .topbar-inner { grid-template-columns: 1fr auto; }
+        .controls { grid-column: 1/ -1; flex-wrap: wrap; }
+        .layout { grid-template-columns: 1fr; }
+        .cart { position: fixed; right: 12px; bottom: 12px; left: 12px; max-width: 680px; margin: 0 auto; }
+      }
+
+      /* Product grid */
+      .products {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      @media (max-width: 1000px) { .products { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 620px) { .products { grid-template-columns: 1fr; } }
+
+      .card {
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, var(--card), var(--panel));
+        border-radius: var(--radius);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        display: grid;
+        grid-template-rows: 160px auto;
+      }
+      .thumb { position: relative; background: #0e1220; }
+      .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .chip {
+        position: absolute; left: 10px; top: 10px;
+        font-size: 12px; padding: 6px 10px; border-radius: 999px;
+        background: rgba(255,255,255,.06); border: 1px solid var(--border);
+      }
+      .card-body { padding: 12px; display: grid; gap: 8px; }
+      .title-row { display: flex; justify-content: space-between; gap: 10px; }
+      .name { font-weight: 700; }
+      .price { font-weight: 800; color: var(--accent); }
+      .desc { color: var(--muted); font-size: 14px; min-height: 40px; }
+      .actions { display: flex; gap: 8px; }
+      .qty-tag { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+      /* Cart */
+      .cart {
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, var(--panel), #12162a);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        display: grid; grid-template-rows: auto 1fr auto;
+        max-height: calc(100vh - 140px);
+        overflow: hidden;
+      }
+      .cart-header { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+      .cart-title { font-weight: 800; }
+      .cart-count { margin-left: auto; font-size: 12px; color: var(--muted); }
+      .cart-items { padding: 10px; overflow: auto; display: grid; gap: 10px; }
+      .cart-row {
+        display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center;
+        border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #0e1326;
+      }
+      .cart-thumb { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #0e1220; }
+      .cart-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .cart-meta { display: grid; }
+      .cart-name { font-weight: 700; font-size: 14px; }
+      .cart-sub { font-size: 12px; color: var(--muted); }
+      .cart-actions { display: grid; gap: 6px; justify-items: end; }
+      .stepper { display: inline-flex; gap: 6px; align-items: center; }
+      .icon-btn {
+        width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 8px;
+        border: 1px solid var(--border); background: linear-gradient(180deg, #2a304e, #222846); color: var(--text);
+        cursor: pointer;
+      }
+      .icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+      .cart-footer { border-top: 1px solid var(--border); padding: 12px; display: grid; gap: 10px; }
+      .row { display: flex; justify-content: space-between; color: var(--muted); }
+      .total { font-weight: 900; color: var(--text); font-size: 18px; }
+      .empty { padding: 28px; text-align: center; color: var(--muted); }
+
+      /* Utility */
+      .hidden { display: none !important; }
+      .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: #0e1326; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" aria-label="頁首導覽">
+      <div class="topbar-inner">
+        <div class="brand" aria-label="網站品牌">
+          <div class="brand-logo" aria-hidden="true">PC</div>
+          <div>
+            <div>簡易 PC 設備購物站</div>
+            <div class="badge" title="純前端示範，無伺服器">DEMO</div>
+          </div>
+        </div>
+        <div class="controls" role="group" aria-label="商品搜尋與篩選">
+          <input id="searchInput" class="input" type="search" placeholder="搜尋商品… (例: 顯示卡 / SSD)" aria-label="搜尋" />
+          <select id="categorySelect" class="select" aria-label="分類">
+            <option value="全部">全部分類</option>
+          </select>
+          <select id="sortSelect" class="select" aria-label="排序">
+            <option value="featured">精選排序</option>
+            <option value="priceAsc">價格：低到高</option>
+            <option value="priceDesc">價格：高到低</option>
+            <option value="nameAsc">名稱：A → Z</option>
+            <option value="nameDesc">名稱：Z → A</option>
+          </select>
+        </div>
+        <button id="cartToggle" class="button secondary" aria-expanded="true" aria-controls="cartPanel">🛒 購物車</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="layout">
+        <main>
+          <section id="productGrid" class="products" aria-live="polite" aria-busy="false"></section>
+          <div id="noResults" class="empty hidden">找不到符合的商品，請調整搜尋或分類。</div>
+        </main>
+
+        <aside id="cartPanel" class="cart" aria-label="購物車">
+          <div class="cart-header">
+            <div class="cart-title">🛒 購物車</div>
+            <div id="cartCount" class="cart-count">0 件</div>
+          </div>
+          <div id="cartItems" class="cart-items"></div>
+          <div class="cart-footer">
+            <div class="row"><span>小計</span><span id="subtotal">$0.00</span></div>
+            <div class="row"><span>估計運費</span><span id="shipping">$0.00</span></div>
+            <div class="row total"><span>總計</span><span id="grandTotal">$0.00</span></div>
+            <button id="checkoutBtn" class="button" style="width:100%">結帳</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      // --- 資料定義 ---
+      const CURRENCY = 'HK$';
+      const categories = [
+        'CPU', '主機板', '記憶體', '儲存裝置', '顯示卡', '電源供應器', '機殼', '顯示器', '鍵盤', '滑鼠', '耳機'
+      ];
+
+      function svgPlaceholder(label, color) {
+        const w = 800, h = 500;
+        const svg = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+          `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>` +
+          `<defs>` +
+          `<linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>` +
+          `<stop offset='0%' stop-color='${color}'/>` +
+          `<stop offset='100%' stop-color='#0e1326'/>` +
+          `</linearGradient>` +
+          `</defs>` +
+          `<rect width='100%' height='100%' fill='url(#g)'/>` +
+          `<g fill='rgba(255,255,255,.15)'>` +
+          `<circle cx='120' cy='80' r='60'/><circle cx='720' cy='420' r='120'/>` +
+          `</g>` +
+          `<text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='\n` +
+          `system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial' font-weight='900' font-size='96' fill='white'\n` +
+          ` style='letter-spacing:2px'>${label}</text>` +
+          `</svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      }
+
+      const products = [
+        { id: 'cpu-13400f', name: 'Intel Core i5-13400F', category: 'CPU', price: 1899, desc: '10核心效能，適合遊戲與多工。', img: svgPlaceholder('Intel i5', '#316ff6') },
+        { id: 'cpu-5600x', name: 'AMD Ryzen 5 5600X', category: 'CPU', price: 1699, desc: '6核心12緒，高性價比。', img: svgPlaceholder('Ryzen 5', '#f47c2c') },
+        { id: 'mb-b660', name: 'MSI B660M MORTAR', category: '主機板', price: 1099, desc: 'M-ATX，穩定供電與擴充性。', img: svgPlaceholder('B660M', '#6aa6ff') },
+        { id: 'ram-32ddr4', name: 'Kingston 32GB DDR4 3200', category: '記憶體', price: 699, desc: '16GBx2，穩定耐用。', img: svgPlaceholder('32GB DDR4', '#8bd6ff') },
+        { id: 'ssd-1t-nvme', name: 'Samsung 990 EVO 1TB NVMe', category: '儲存裝置', price: 799, desc: 'PCIe 4.0 高速讀寫。', img: svgPlaceholder('1TB NVMe', '#28c76f') },
+        { id: 'gpu-4060', name: 'NVIDIA GeForce RTX 4060', category: '顯示卡', price: 2999, desc: 'DLSS 3，1080p/1440p 遊戲。', img: svgPlaceholder('RTX 4060', '#76b900') },
+        { id: 'psu-650', name: 'Corsair RM650e 650W 80+Gold', category: '電源供應器', price: 799, desc: '全模組，低噪音。', img: svgPlaceholder('650W Gold', '#ffd166') },
+        { id: 'case-air', name: 'NZXT H5 Flow 機殼', category: '機殼', price: 699, desc: '優良風道與簡潔外觀。', img: svgPlaceholder('ATX Case', '#c084fc') },
+        { id: 'mon-27', name: 'AOC 27" 2K 170Hz 顯示器', category: '顯示器', price: 1899, desc: 'IPS 高刷新率，遊戲首選。', img: svgPlaceholder('27" 170Hz', '#60a5fa') },
+        { id: 'kb-mech', name: 'Keychron K2 機械鍵盤', category: '鍵盤', price: 549, desc: '無線藍牙，多裝置切換。', img: svgPlaceholder('Keyboard', '#fb7185') },
+        { id: 'mouse', name: 'Logitech G Pro X Superlight', category: '滑鼠', price: 799, desc: '輕量化無線，精準追蹤。', img: svgPlaceholder('Mouse', '#34d399') },
+        { id: 'headset', name: 'HyperX Cloud II 耳機', category: '耳機', price: 699, desc: '舒適耐用，環繞音效。', img: svgPlaceholder('Headset', '#f59e0b') },
+      ];
+
+      // --- 狀態 ---
+      const state = {
+        search: '',
+        category: '全部',
+        sort: 'featured',
+        cart: {}, // id -> { product, qty }
+      };
+
+      // --- 工具函式 ---
+      const $ = (sel) => document.querySelector(sel);
+      const formatCurrency = (value) => `${CURRENCY}${value.toLocaleString('zh-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      function saveCart() {
+        try { localStorage.setItem('demo_cart', JSON.stringify(state.cart)); } catch (_) {}
+      }
+      function loadCart() {
+        try {
+          const raw = localStorage.getItem('demo_cart');
+          if (raw) state.cart = JSON.parse(raw) || {};
+        } catch (_) {}
+      }
+
+      // --- 渲染商品 ---
+      function getFilteredProducts() {
+        let list = products.slice();
+        if (state.category !== '全部') list = list.filter(p => p.category === state.category);
+        if (state.search) {
+          const kw = state.search.trim().toLowerCase();
+          list = list.filter(p => (p.name + ' ' + p.category + ' ' + p.desc).toLowerCase().includes(kw));
+        }
+        switch (state.sort) {
+          case 'priceAsc': list.sort((a,b) => a.price - b.price); break;
+          case 'priceDesc': list.sort((a,b) => b.price - a.price); break;
+          case 'nameAsc': list.sort((a,b) => a.name.localeCompare(b.name)); break;
+          case 'nameDesc': list.sort((a,b) => b.name.localeCompare(a.name)); break;
+          default:
+            // 粗略精選排序：以類別分組，微量打散
+            list.sort((a,b) => (a.category + a.name).localeCompare(b.category + b.name));
+            break;
+        }
+        return list;
+      }
+
+      function renderProducts() {
+        const grid = $('#productGrid');
+        const results = getFilteredProducts();
+        $('#noResults').classList.toggle('hidden', results.length !== 0);
+
+        grid.setAttribute('aria-busy', 'true');
+        grid.innerHTML = results.map(p => {
+          const inCartQty = state.cart[p.id]?.qty || 0;
+          return `
+            <article class="card" data-id="${p.id}">
+              <div class="thumb">
+                <img src="${p.img}" alt="${p.name}" loading="lazy"/>
+                <span class="chip">${p.category}</span>
+              </div>
+              <div class="card-body">
+                <div class="title-row">
+                  <div class="name">${p.name}</div>
+                  <div class="price">${formatCurrency(p.price)}</div>
+                </div>
+                <div class="desc">${p.desc}</div>
+                <div class="actions">
+                  <button class="button add" data-id="${p.id}">加入購物車</button>
+                  ${inCartQty ? `<span class="qty-tag">已加入：${inCartQty}</span>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+        grid.setAttribute('aria-busy', 'false');
+
+        grid.querySelectorAll('.button.add').forEach(btn => {
+          btn.addEventListener('click', () => addToCart(btn.dataset.id));
+        });
+      }
+
+      // --- 購物車 ---
+      function addToCart(id, qty = 1) {
+        const p = products.find(x => x.id === id);
+        if (!p) return;
+        const current = state.cart[id]?.qty || 0;
+        state.cart[id] = { product: p, qty: current + qty };
+        saveCart();
+        renderProducts();
+        renderCart();
+      }
+
+      function changeQty(id, delta) {
+        const item = state.cart[id];
+        if (!item) return;
+        item.qty = Math.max(0, item.qty + delta);
+        if (item.qty === 0) delete state.cart[id];
+        saveCart();
+        renderProducts();
+        renderCart();
+      }
+
+      function removeFromCart(id) {
+        delete state.cart[id];
+        saveCart();
+        renderProducts();
+        renderCart();
+      }
+
+      function calcTotals() {
+        const entries = Object.values(state.cart);
+        const subtotal = entries.reduce((s, it) => s + it.product.price * it.qty, 0);
+        // 簡化：滿 2000 免運，否則 60
+        const shipping = subtotal === 0 ? 0 : (subtotal >= 2000 ? 0 : 60);
+        const grand = subtotal + shipping;
+        return { subtotal, shipping, grand, count: entries.reduce((s, it) => s + it.qty, 0) };
+      }
+
+      function renderCart() {
+        const list = $('#cartItems');
+        const { subtotal, shipping, grand, count } = calcTotals();
+        $('#cartCount').textContent = `${count} 件`;
+        $('#subtotal').textContent = formatCurrency(subtotal);
+        $('#shipping').textContent = formatCurrency(shipping);
+        $('#grandTotal').textContent = formatCurrency(grand);
+
+        const items = Object.values(state.cart);
+        if (!items.length) {
+          list.innerHTML = `<div class="empty">購物車是空的，去逛逛吧！</div>`;
+          return;
+        }
+
+        list.innerHTML = items.map(({ product, qty }) => `
+          <div class="cart-row" data-id="${product.id}">
+            <div class="cart-thumb"><img src="${product.img}" alt="${product.name}" /></div>
+            <div class="cart-meta">
+              <div class="cart-name">${product.name}</div>
+              <div class="cart-sub">單價：${formatCurrency(product.price)} · 小計：${formatCurrency(product.price * qty)}</div>
+            </div>
+            <div class="cart-actions">
+              <div class="stepper" role="group" aria-label="數量調整">
+                <button class="icon-btn dec" aria-label="減少">−</button>
+                <span aria-live="polite">${qty}</span>
+                <button class="icon-btn inc" aria-label="增加">＋</button>
+              </div>
+              <button class="icon-btn remove" title="移除">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.cart-row').forEach(row => {
+          const id = row.getAttribute('data-id');
+          row.querySelector('.dec').addEventListener('click', () => changeQty(id, -1));
+          row.querySelector('.inc').addEventListener('click', () => changeQty(id, +1));
+          row.querySelector('.remove').addEventListener('click', () => removeFromCart(id));
+        });
+      }
+
+      // --- 事件繫結 ---
+      function bindControls() {
+        const categorySelect = $('#categorySelect');
+        categories.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c; opt.textContent = c; categorySelect.appendChild(opt);
+        });
+
+        $('#searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderProducts(); });
+        categorySelect.addEventListener('change', (e) => { state.category = e.target.value; renderProducts(); });
+        $('#sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; renderProducts(); });
+
+        const cartToggle = $('#cartToggle');
+        cartToggle.addEventListener('click', () => {
+          const panel = $('#cartPanel');
+          const hidden = panel.classList.toggle('hidden');
+          cartToggle.setAttribute('aria-expanded', String(!hidden));
+        });
+
+        $('#checkoutBtn').addEventListener('click', () => {
+          const { grand, count } = calcTotals();
+          if (count === 0) { alert('購物車是空的。'); return; }
+          alert(`感謝體驗！本示範未串接金流。\n\n總金額：${formatCurrency(grand)}\n(此為示範用，不會實際下單)`);
+        });
+      }
+
+      // --- 初始化 ---
+      function init() {
+        loadCart();
+        bindControls();
+        renderProducts();
+        renderCart();
+      }
+      init();
+    </script>
+  </body>
+</html>
+
